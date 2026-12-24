@@ -18,12 +18,14 @@ Beim ersten Flashen eines Arduino Nano ESP32 per USB den Bootloader starten: **X
 ## Klemmenbelegung
 | Anschluss | Funktion |
 |-----------|----------|
-| X501 | Freigabe: Umwälzung läuft / Strömungswächter. **Ohne Freigabe keine Dosierung.** |
-| X411 / X421 | Füllstand pH-Senker / Chlor, geschlossen = voll (nur mit `use_level: "true"`) |
+| X501 | Freigabe: Umwälzung läuft / Strömungswächter. **Ohne Freigabe keine Dosierung.** Kontakt zwischen Pin 1 und 2, zusätzlich X502 brücken. |
+| X411 / X421 | Füllstand pH-Senker / Chlor, geschlossen = voll (nur mit `use_level: "true"`). Kontakt zwischen Pin 1 und 2, zusätzlich X412 / X422 brücken. |
 | X511 (Relais 1) | Dosierpumpe pH-Senker |
 | X521 (Relais 2) | Dosierpumpe Chlor |
 | X611–X631 | DS18B20 Wassertemperatur |
 | S101 | Automatik aus, Pumpen stoppen |
+
+Details zu Pins, Brücken und externen Spannungen: [Klemmenbelegung](../README.md#klemmenbelegung)
 
 ## Dosierung
 * Impulslänge proportional zur Abweichung, danach Mischpause.
@@ -36,16 +38,18 @@ Beim ersten Flashen eines Arduino Nano ESP32 per USB den Bootloader starten: **X
 Eine abgezogene oder defekte Elektrode liefert oft noch plausible Werte und wird **nicht** sicher erkannt. Dann begrenzt nur das 24-h-Limit die Menge.
 
 ## Inbetriebnahme
-1. EZO-Module **vor dem Einstecken** auf I2C umstellen (Auslieferung: UART), Adressen 99 (pH) und 98 (ORP).
-2. Je 4K7 von SDA und SCL nach 3,3 V nachrüsten, auf der Controllerseite sind keine Pull-ups bestückt.
-3. Nur messen: in `efc-pool.yaml` die Zeile `dosing:` auskommentieren.
-4. Dosierung einbinden, Automatik aus. pH kalibrieren (7, 4, 10), dann Redox mit dem Wert der Pufferlösung.
-5. Pumpen **mit Wasser** auslitern: „Pumpe … 60 s“, Menge im Messbecher = Pumpenleistung in ml/min.
-6. 24-h-Limits passend zu Beckenvolumen und Chemie setzen. Die Startwerte (100 ml) sind nur Platzhalter.
-7. Automatik zunächst mit Wasser statt Chemie laufen lassen.
-8. Chemie erst mit bestückter [Safety Circuit](../SafetyCircuit) anschließen.
+1. Netzteil T200 prüfen: es muss der TMF 10105 (5 V) bestückt sein.
+2. EZO-Module **vor dem Einstecken** auf I2C umstellen (Auslieferung: UART), Adressen 99 (pH) und 98 (ORP).
+3. Je 4K7 von SDA und SCL nach 3,3 V nachrüsten, auf der Controllerseite sind keine Pull-ups bestückt.
+4. Nur messen: in `efc-pool.yaml` die Zeile `dosing:` auskommentieren.
+5. Dosierung einbinden, Automatik aus. pH kalibrieren (7, 4, 10), dann Redox mit dem Wert der Pufferlösung.
+6. Pumpen **mit Wasser** auslitern: „Pumpe … 60 s“, Menge im Messbecher = Pumpenleistung in ml/min.
+7. 24-h-Limits passend zu Beckenvolumen und Chemie setzen. Die Startwerte (100 ml) sind nur Platzhalter.
+8. Automatik zunächst mit Wasser statt Chemie laufen lassen.
+9. Chemie erst mit bestückter [Safety Circuit](../SafetyCircuit) anschließen.
 
 ### Fehlersuche beim ersten Start
+* **„Freigabe“ bleibt aus:** Pin 3 von X501 liegt nicht an GND, Brücke X502 prüfen.
 * **I2C-Scan im Log:** Beim Start müssen `0x62` (ORP) und `0x63` (pH) erscheinen.
   * Beide fehlen: zuerst die Pull-ups an SDA und SCL prüfen.
   * Eins fehlt: das Modul steht vermutlich noch auf UART. LED am EZO-Modul: grün = UART, blau = I2C.

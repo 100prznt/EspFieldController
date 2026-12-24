@@ -35,7 +35,7 @@ make flash PROGRAMMER=usbasp
 ## Nachrüsten
 1. **X512 und X522 entfernen.** Bleiben sie drin, umgeht der ESP den ATtiny.
 2. Programmierten ATtiny25 als D500 bestücken.
-3. Freigabe an X501 anschließen.
+3. Freigabe an X501 anschließen (bei potentialfreiem Kontakt X502 brücken, siehe [Klemmenbelegung](../README.md#klemmenbelegung)).
 4. Ohne Chemie prüfen: Freigabe trennen, ESP im Reset halten und Einschaltdauer überschreiten. Das Relais muss jedes Mal abfallen.
 
 ## Test
