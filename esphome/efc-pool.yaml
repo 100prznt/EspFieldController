@@ -1,0 +1,10 @@
+# EspFieldController + WaterAnalyticRiser als Pool-Dosiersteuerung
+substitutions:
+  name: efc-pool
+  friendly_name: Pool
+  use_level: "false"   # "true": Fuellstandsschalter an Eingang 1 (pH) und 2 (Chlor)
+
+packages:
+  base: !include efc-base.yaml
+  war: !include riser-war.yaml
+  dosing: !include pool-dosing.yaml   # zum reinen Messen auskommentieren

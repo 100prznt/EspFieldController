@@ -1,0 +1,316 @@
+# Pool-Dosierung: Kanal 1 = pH-Senker, Kanal 2 = Chlor.
+# Eingang "Freigabe" (X501) = Umwaelzung laeuft. Ohne Freigabe keine Dosierung.
+# Eingang 1/2 = Fuellstand pH-Senker/Chlor (geschlossen = voll), wenn use_level: "true".
+
+esphome:
+  includes:
+    - dosing_controller.h
+    - dosing_storage.h
+  on_boot:
+    priority: 600
+    then:
+      - lambda: efc::load_ledger(efc::dosing());
+  on_shutdown:
+    then:
+      - script.execute: pumps_off
+
+ota:
+  - id: !extend ota_esphome
+    on_begin:          # Upload blockiert die Hauptschleife
+      - script.execute: pumps_off
+
+script:
+  - id: pumps_off
+    then:
+      - lambda: |-
+          efc::dosing().abort(millis());
+          id(relay_ch1).turn_off();
+          id(relay_ch2).turn_off();
+
+switch:
+  # Relais nur ueber die Dosierlogik, nicht aus Home Assistant schaltbar
+  - id: !extend relay_ch1
+    name: !remove
+    internal: true
+    interlock: [relay_ch2]
+  - id: !extend relay_ch2
+    name: !remove
+    internal: true
+    interlock: [relay_ch1]
+  - platform: template
+    id: auto_mode
+    name: Automatik
+    icon: mdi:auto-mode
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_off:
+      - script.execute: pumps_off
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          auto &c = efc::dosing();
+          const efc::Settings s{
+              id(ph_set).state,       0.05f, 0.5f,    // Sollwert, Totband, Proportionalband
+              id(orp_set).state,      10.0f, 100.0f,
+              id(cl_ph_max).state,
+              id(rate_ph).state,      id(rate_cl).state,
+              id(limit_ph).state,     id(limit_cl).state,
+              id(pulse_max).state,
+              id(mix_pause).state * 60.0f,
+              300.0f};                                // Einschwingzeit
+          const bool use_level = ${use_level};
+          const efc::Inputs in{
+              id(auto_mode).state,
+              id(ext_enable).state,
+              !use_level || id(di1).state,
+              !use_level || id(di2).state,
+              id(ph).state, id(orp).state};
+
+          const uint32_t now = millis();
+          efc::Pump p = c.tick(now, in, s);
+          // Erst abschalten, dann speichern, dann einschalten
+          if (p != efc::Pump::PH && id(relay_ch1).state) id(relay_ch1).turn_off();
+          if (p != efc::Pump::CL && id(relay_ch2).state) id(relay_ch2).turn_off();
+          if (!efc::save_ledger(c)) {
+            c.set_storage_fault();
+            c.abort(now);
+            p = efc::Pump::NONE;
+            id(relay_ch1).turn_off();
+            id(relay_ch2).turn_off();
+          }
+          if (p == efc::Pump::PH && !id(relay_ch1).state) id(relay_ch1).turn_on();
+          if (p == efc::Pump::CL && !id(relay_ch2).state) id(relay_ch2).turn_on();
+
+binary_sensor:
+  - id: !extend button_s101
+    on_press:          # Taster am Geraet = Dosierung aus
+      - switch.turn_off: auto_mode
+      - script.execute: pumps_off
+  - platform: template
+    name: Dosieralarm
+    device_class: problem
+    lambda: return efc::dosing().alarm() != efc::Alarm::NONE;
+  - platform: template
+    name: Pumpe pH-Senker
+    device_class: running
+    lambda: return id(relay_ch1).state;
+  - platform: template
+    name: Pumpe Chlor
+    device_class: running
+    lambda: return id(relay_ch2).state;
+
+text_sensor:
+  - platform: template
+    name: Dosierstatus
+    update_interval: 1s
+    lambda: return {efc::dosing().status_text()};
+    filters:
+      - lambda: |-
+          static std::string last;
+          if (x == last) return {};
+          last = x;
+          return x;
+  - platform: template
+    name: Dosieralarm Text
+    update_interval: 1s
+    lambda: return {efc::dosing().alarm_text()};
+    filters:
+      - lambda: |-
+          static std::string last;
+          if (x == last) return {};
+          last = x;
+          return x;
+
+sensor:
+  - platform: template
+    name: pH-Senker letzte 24 h
+    unit_of_measurement: ml
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return efc::dosing().dosed_24h(efc::Pump::PH);
+  - platform: template
+    name: Chlor letzte 24 h
+    unit_of_measurement: ml
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return efc::dosing().dosed_24h(efc::Pump::CL);
+
+number:
+  - platform: template
+    id: ph_set
+    name: pH Sollwert
+    min_value: 6.8
+    max_value: 7.6
+    step: 0.05
+    initial_value: 7.2
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: orp_set
+    name: Redox Sollwert
+    unit_of_measurement: mV
+    min_value: 400
+    max_value: 850
+    step: 5
+    initial_value: 700
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: cl_ph_max
+    name: Chlor nur bis pH
+    min_value: 7.2
+    max_value: 8.0
+    step: 0.05
+    initial_value: 7.6
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: rate_ph
+    name: Pumpenleistung pH-Senker
+    unit_of_measurement: ml/min
+    min_value: 1
+    max_value: 200
+    step: 0.5
+    initial_value: 25
+    mode: box
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: rate_cl
+    name: Pumpenleistung Chlor
+    unit_of_measurement: ml/min
+    min_value: 1
+    max_value: 200
+    step: 0.5
+    initial_value: 25
+    mode: box
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  # Startwerte bewusst klein. An Beckenvolumen und Chemie anpassen!
+  - platform: template
+    id: limit_ph
+    name: 24-h-Limit pH-Senker
+    unit_of_measurement: ml
+    min_value: 0
+    max_value: 2000
+    step: 10
+    initial_value: 100
+    mode: box
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: limit_cl
+    name: 24-h-Limit Chlor
+    unit_of_measurement: ml
+    min_value: 0
+    max_value: 5000
+    step: 10
+    initial_value: 100
+    mode: box
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: pulse_max
+    name: Dosierimpuls max.
+    unit_of_measurement: s
+    min_value: 5
+    max_value: 60      # muss unter MAX_ON_S der Safety Circuit bleiben
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: mix_pause
+    name: Mischpause
+    unit_of_measurement: min
+    min_value: 10
+    max_value: 120
+    step: 5
+    initial_value: 20
+    optimistic: true
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: orp_ref
+    name: Redox Pufferloesung
+    unit_of_measurement: mV
+    min_value: 100
+    max_value: 700
+    step: 1
+    initial_value: 225
+    mode: box
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+button:
+  # 60 s Lauf, Ergebnis im Messbecher = Pumpenleistung in ml/min
+  - platform: template
+    name: Pumpe pH-Senker 60 s
+    entity_category: config
+    on_press:
+      - lambda: efc::dosing().request_manual(efc::Pump::PH);
+  - platform: template
+    name: Pumpe Chlor 60 s
+    entity_category: config
+    on_press:
+      - lambda: efc::dosing().request_manual(efc::Pump::CL);
+  - platform: template
+    name: Dosiermengen zuruecksetzen
+    entity_category: config
+    disabled_by_default: true
+    on_press:
+      - lambda: efc::dosing().reset_ledger();
+
+  # Kalibrierung nur bei ausgeschalteter Automatik, sonst dosiert der Regler
+  # auf die Pufferloesung. Reihenfolge pH: 7, dann 4, dann 10.
+  - platform: template
+    name: Kalibrieren pH 7
+    entity_category: config
+    on_press:
+      - if:
+          condition: {switch.is_off: auto_mode}
+          then:
+            - lambda: id(ph).set_calibration_point_mid(7.00f);
+          else:
+            - logger.log: {level: WARN, format: "Kalibrierung nur bei Automatik aus"}
+  - platform: template
+    name: Kalibrieren pH 4
+    entity_category: config
+    on_press:
+      - if:
+          condition: {switch.is_off: auto_mode}
+          then:
+            - lambda: id(ph).set_calibration_point_low(4.00f);
+          else:
+            - logger.log: {level: WARN, format: "Kalibrierung nur bei Automatik aus"}
+  - platform: template
+    name: Kalibrieren pH 10
+    entity_category: config
+    on_press:
+      - if:
+          condition: {switch.is_off: auto_mode}
+          then:
+            - lambda: id(ph).set_calibration_point_high(10.00f);
+          else:
+            - logger.log: {level: WARN, format: "Kalibrierung nur bei Automatik aus"}
+  - platform: template
+    name: Kalibrieren Redox
+    entity_category: config
+    on_press:
+      - if:
+          condition: {switch.is_off: auto_mode}
+          then:
+            - lambda: id(orp).set_calibration_generic(id(orp_ref).state);
+          else:
+            - logger.log: {level: WARN, format: "Kalibrierung nur bei Automatik aus"}

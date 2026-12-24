@@ -60,7 +60,7 @@ Nach einem ersten Prototyp-Aufbau auf dem Breadboard, folgt nun die erste PCB Re
 ## Riser
 Zur modularen Erweiterung können an den _EspFiledController_ bis zu zwei _Riser Boards_ angeschlossen werden.
 * [WAR - Water Analytic Riser](/WaterAnalyticRiser)
-* [LCR - LoadCellRiser](/LoadCellRiser)
+* [LCR - LoadCellRiser](/WeightCellRiser)
 
 ### Riser-Ports
 
@@ -70,7 +70,7 @@ Zur modularen Erweiterung können an den _EspFiledController_ bis zu zwei _Riser
 | 1  | Supply | +5 V     |        |
 | 2  | Supply | +3.3 V   |        |
 | 3  | IO     | EXT1_IO1 |        |
-| 4  | IO     | EXT2_IO2 |        |
+| 4  | IO     | EXT1_IO2 |        |
 | 5  | I2C    | SDA      | GPIO11 |
 | 6  | I2C    | SCL      | GPIO12 |
 | 7  | 1-Wire | Data     | GPIO5  |
@@ -108,8 +108,8 @@ Zur modularen Erweiterung können an den _EspFiledController_ bis zu zwei _Riser
 | 18   |                      |                  |              |
 | 21   |                      |                  |              |
 | 38   | SPI COPI             |                  |              |
-| 43   | UART RX0             |                  |              |
-| 44   | UART TX0             |                  |              |
+| 43   | UART TX0             |                  |              |
+| 44   | UART RX0             |                  |              |
 | 45   | LED blue             |                  |              |
 | 46   | LED red              |                  |              |
 | 47   | SPI CIPO             |                  |              |
@@ -128,7 +128,12 @@ Zur modularen Erweiterung können an den _EspFiledController_ bis zu zwei _Riser
 
 ![](docu/efc_pcb_cad_iso.png)
 
+## Software
+* [ESPHome-Konfiguration](/esphome) inkl. Pool-Dosierung mit dem WAR
+* [Firmware der Safety Circuit](/SafetyCircuit) (ATtiny25)
+
 ## Feature Request (next version)
+* I2C Pull-ups (4K7 an SDA und SCL)
 * Relais überwachen
   - Stromüberwachung
   - Sicherheitsrelais

@@ -1,0 +1,71 @@
+# WaterAnalyticRiser: EZO pH, EZO ORP und Wassertemperatur.
+# Die EZO-Module muessen vorher auf I2C umgestellt sein (Auslieferung: UART).
+
+i2c:
+  sda: GPIO11
+  scl: GPIO12
+  frequency: 50kHz
+  scan: true
+
+sensor:
+  - platform: ezo
+    id: ph
+    name: pH
+    address: 0x63      # 99
+    unit_of_measurement: pH
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: 10s
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+          send_first_at: 1
+      # Bei I2C-Fehlern liefert die EZO-Komponente einfach nichts mehr.
+      # Ohne Timeout bliebe der alte Wert stehen.
+      - timeout: 60s
+    on_slope:
+      - text_sensor.template.publish:
+          id: ph_slope
+          state: !lambda return x;
+
+  - platform: ezo
+    id: orp
+    name: Redox
+    address: 0x62      # 98
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 10s
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+          send_first_at: 1
+      - timeout: 60s
+
+  # Ohne Adresse nur ein Fuehler am Bus. Bei mehreren "address:" ergaenzen.
+  - platform: dallas_temp
+    id: water_temp
+    name: Wassertemperatur
+    update_interval: 60s
+    on_value:
+      - if:
+          condition:
+            lambda: return x > 0.0f && x < 50.0f;
+          then:
+            - lambda: id(ph).set_t(x);
+
+text_sensor:
+  - platform: template
+    id: ph_slope
+    name: pH-Elektrode Steilheit
+    entity_category: diagnostic
+    update_interval: never
+
+button:
+  - platform: template
+    name: pH Steilheit abfragen
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(ph).get_slope();
