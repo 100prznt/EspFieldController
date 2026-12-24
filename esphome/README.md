@@ -13,7 +13,7 @@
 1. `secrets.yaml.example` nach `secrets.yaml` kopieren und ausfüllen.
 2. `esphome run efc-pool.yaml`
 
-Beim ersten Flashen eines Arduino Nano ESP32 per USB den Bootloader starten: **X101 Pin 5 und 7 brücken** (B1 nach GND), Reset drücken, Brücke entfernen.
+Beim ersten Flashen eines Arduino Nano ESP32 per USB den Bootloader starten: **X101 Pin 5 und 7 brücken** (B1 nach GND), Reset drücken, Brücke entfernen. Danach sind Updates per OTA möglich.
 
 ## Klemmenbelegung
 | Anschluss | Funktion |
@@ -44,6 +44,14 @@ Eine abgezogene oder defekte Elektrode liefert oft noch plausible Werte und wird
 6. 24-h-Limits passend zu Beckenvolumen und Chemie setzen. Die Startwerte (100 ml) sind nur Platzhalter.
 7. Automatik zunächst mit Wasser statt Chemie laufen lassen.
 8. Chemie erst mit bestückter [Safety Circuit](../SafetyCircuit) anschließen.
+
+### Fehlersuche beim ersten Start
+* **I2C-Scan im Log:** Beim Start müssen `0x62` (ORP) und `0x63` (pH) erscheinen.
+  * Beide fehlen: zuerst die Pull-ups an SDA und SCL prüfen.
+  * Eins fehlt: das Modul steht vermutlich noch auf UART. LED am EZO-Modul: grün = UART, blau = I2C.
+* **Versorgung über USB:** Der WAR braucht 5 V. Ob der Nano die USB-Spannung bis auf das 5-V-Netz durchreicht, ist nicht geprüft, daher nachmessen. Reicht es nicht, wird das Netzteil benötigt.
+* :warning: Mit angeschlossenem Netzteil liegen an den Klemmen und Relais 230 V an.
+* Dosierpumpen und Chemie bleiben beim ersten Test abgeklemmt.
 
 ## Test
 ```
