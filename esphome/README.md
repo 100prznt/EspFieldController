@@ -1,0 +1,51 @@
+# ESPHome-Konfiguration
+
+| Datei | Inhalt |
+|-------|--------|
+| `efc-pool.yaml` | Einstiegspunkt: Controller + WAR + Dosierung |
+| `efc-base.yaml` | Grundfunktionen des ESP Field Controllers (für jede Anwendung) |
+| `riser-war.yaml` | EZO pH, EZO ORP, DS18B20 |
+| `pool-dosing.yaml` | Bedienelemente und Anbindung der Dosierlogik |
+| `dosing_controller.h` | Dosierlogik, unabhängig von ESPHome |
+| `dosing_storage.h` | Speichert die Dosiermengen im Flash |
+
+## Installation
+1. `secrets.yaml.example` nach `secrets.yaml` kopieren und ausfüllen.
+2. `esphome run efc-pool.yaml`
+
+Beim ersten Flashen eines Arduino Nano ESP32 per USB den Bootloader starten: **X101 Pin 5 und 7 brücken** (B1 nach GND), Reset drücken, Brücke entfernen.
+
+## Klemmenbelegung
+| Anschluss | Funktion |
+|-----------|----------|
+| X501 | Freigabe: Umwälzung läuft / Strömungswächter. **Ohne Freigabe keine Dosierung.** |
+| X411 / X421 | Füllstand pH-Senker / Chlor, geschlossen = voll (nur mit `use_level: "true"`) |
+| X511 (Relais 1) | Dosierpumpe pH-Senker |
+| X521 (Relais 2) | Dosierpumpe Chlor |
+| X611–X631 | DS18B20 Wassertemperatur |
+| S101 | Automatik aus, Pumpen stoppen |
+
+## Dosierung
+* Impulslänge proportional zur Abweichung, danach Mischpause.
+* pH hat Vorrang. Oberhalb von „Chlor nur bis pH“ wird kein Chlor dosiert.
+* Gesperrt wird bei fehlender Freigabe, fehlenden oder unplausiblen Messwerten (nach 60 s ohne neuen Wert) und erreichtem 24-h-Limit.
+* Freigabe und Messwerte müssen 5 min stabil sein. Ein Neustart zählt wie ein Dosierimpuls, es folgt also eine volle Mischpause.
+* Das 24-h-Limit gleitet und übersteht einen Neustart. Zeit ohne Strom zählt dabei nicht mit.
+* Home Assistant ist nur zum Bedienen nötig, geregelt wird auf dem ESP.
+
+Eine abgezogene oder defekte Elektrode liefert oft noch plausible Werte und wird **nicht** sicher erkannt. Dann begrenzt nur das 24-h-Limit die Menge.
+
+## Inbetriebnahme
+1. EZO-Module **vor dem Einstecken** auf I2C umstellen (Auslieferung: UART), Adressen 99 (pH) und 98 (ORP).
+2. Je 4K7 von SDA und SCL nach 3,3 V nachrüsten, auf der Controllerseite sind keine Pull-ups bestückt.
+3. Nur messen: in `efc-pool.yaml` die Zeile `dosing:` auskommentieren.
+4. Dosierung einbinden, Automatik aus. pH kalibrieren (7, 4, 10), dann Redox mit dem Wert der Pufferlösung.
+5. Pumpen **mit Wasser** auslitern: „Pumpe … 60 s“, Menge im Messbecher = Pumpenleistung in ml/min.
+6. 24-h-Limits passend zu Beckenvolumen und Chemie setzen. Die Startwerte (100 ml) sind nur Platzhalter.
+7. Automatik zunächst mit Wasser statt Chemie laufen lassen.
+8. Chemie erst mit bestückter [Safety Circuit](../SafetyCircuit) anschließen.
+
+## Test
+```
+g++ -std=c++17 -Wall -o /tmp/test_dosing test/test_dosing.cpp && /tmp/test_dosing
+```

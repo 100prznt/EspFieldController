@@ -1,0 +1,116 @@
+# EspFieldController: Grundfunktionen des Boards, unabhaengig von Riser und Anwendung.
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: arduino_nano_esp32
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s   # autarker Betrieb ohne Home Assistant
+
+ota:
+  - platform: esphome
+    id: ota_esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  reboot_timeout: 0s   # autarker Betrieb ohne WLAN
+  ap:
+    ssid: ${name}
+    password: !secret ap_password
+
+captive_portal:
+
+status_led:
+  pin:
+    number: GPIO46     # rote LED, blinkt bei Warnung/Fehler
+    inverted: true
+    ignore_strapping_warning: true
+
+one_wire:
+  - platform: gpio
+    pin: GPIO5
+
+# Lebenszeichen fuer die Safety Circuit. Muss aus der Hauptschleife kommen
+# (kein PWM!), damit es bei einem Haenger ausbleibt.
+output:
+  - platform: gpio
+    id: safety_watchdog
+    pin: GPIO8
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: |-
+          static bool level = false;
+          level = !level;
+          id(safety_watchdog).set_state(level);
+
+switch:
+  - platform: gpio
+    id: relay_ch1
+    name: Relais 1
+    pin: GPIO9
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: relay_ch2
+    name: Relais 2
+    pin: GPIO10
+    restore_mode: ALWAYS_OFF
+
+binary_sensor:
+  - platform: gpio
+    id: ext_enable
+    name: Freigabe
+    pin: GPIO7
+    filters:
+      - delayed_on: 200ms
+  - platform: gpio
+    id: di1
+    name: Eingang 1
+    pin: GPIO13
+    filters:
+      - delayed_on_off: 200ms
+  - platform: gpio
+    id: di2
+    name: Eingang 2
+    pin: GPIO14
+    filters:
+      - delayed_on_off: 200ms
+  - platform: gpio
+    id: button_s101
+    name: Taster
+    pin:
+      number: GPIO6
+      inverted: true
+    filters:
+      - delayed_on: 30ms
+
+sensor:
+  # GPIO17 liegt am ADC2 (mit WLAN geteilt), einzelne Messungen koennen ausfallen.
+  - platform: adc
+    id: ai1
+    name: Analogeingang
+    pin: GPIO17
+    attenuation: 12db
+    update_interval: 60s
+    disabled_by_default: true
+    filters:
+      - multiply: 2.0   # Teiler R431/R432
+  - platform: uptime
+    name: Betriebszeit
+    entity_category: diagnostic
+  - platform: wifi_signal
+    name: WLAN-Signal
+    update_interval: 60s
+    entity_category: diagnostic
