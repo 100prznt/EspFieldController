@@ -53,6 +53,7 @@ Eine abgezogene oder defekte Elektrode liefert oft noch plausible Werte und wird
 * **I2C-Scan im Log:** Beim Start müssen `0x62` (ORP) und `0x63` (pH) erscheinen.
   * Beide fehlen: zuerst die Pull-ups an SDA und SCL prüfen.
   * Eins fehlt: das Modul steht vermutlich noch auf UART. LED am EZO-Modul: grün = UART, blau = I2C.
+* **Neustarts mit „Brownout“ im Log:** Spannung an VIN (mindestens ca. 4,8 V) und 3V3 messen, bei Einbrüchen einen [Elko nachrüsten](../README.md#netzteil).
 * **Versorgung über USB:** Der WAR braucht 5 V. Ob der Nano die USB-Spannung bis auf das 5-V-Netz durchreicht, ist nicht geprüft, daher nachmessen. Reicht es nicht, wird das Netzteil benötigt.
 * :warning: Mit angeschlossenem Netzteil liegen an den Klemmen und Relais 230 V an.
 * Dosierpumpen und Chemie bleiben beim ersten Test abgeklemmt.

@@ -28,7 +28,8 @@ Die erste PCB-Revision (V1) ist aufgebaut. ESPHome-Konfiguration und Safety-Circ
 * 230 VAC Netzklemme
 * Versorgung von Arduino Nano ESP32 und Peripherie
 * 5 VDC (VIN), Traco TMF 10105
-* Arduino empfiehlt für VIN 6–21 V, der Betrieb mit 5 V liegt also unterhalb der Empfehlung
+* Arduino empfiehlt für VIN 6–21 V. Der Spannungsregler auf dem Nano (MP2322) ist für 3–22 V ausgelegt, 5 V reichen ihm also aus
+* Auf dem 5-V-Netz ist kein Kondensator vorgesehen. Bricht die Spannung beim Senden über WLAN ein (Neustarts mit „Brownout“ im Log), einen **Elko 220–470 µF, mindestens 10 V** zwischen VIN und GND nahe am Nano nachrüsten (Polung beachten)
 #### Auf Arduino Nano ESP32
 * Schutzdiode zwischen USB und VIN
 * 3,3 VDC über Schaltregler (MP2322)
@@ -172,6 +173,7 @@ Zur modularen Erweiterung können an den _EspFieldController_ bis zu zwei _Riser
 
 ## Feature Request (next version)
 * I2C Pull-ups (4K7 an SDA und SCL)
+* Elko am 5-V-Netz (220–470 µF)
 * Relais überwachen
   - Stromüberwachung
   - Sicherheitsrelais
