@@ -1,0 +1,8 @@
+# Inbetriebnahme: nur der EspFieldController, ohne Riser und ohne Dosierung.
+# Relais 1/2 sind hier direkt schaltbar. Nur ohne angeschlossene Pumpen verwenden.
+substitutions:
+  name: efc-test
+  friendly_name: EFC Test
+
+packages:
+  base: !include efc-base.yaml

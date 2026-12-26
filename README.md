@@ -16,11 +16,11 @@ Mit dem **ESP Field Controller** möchte ich eine Hardwarebasis für den Einsatz
 | Software | [ESPHome-Konfiguration](esphome) inkl. Pool-Dosierung, [Firmware der Safety Circuit](SafetyCircuit) (ATtiny25) |
 
 ## Projektstatus
-Die erste PCB-Revision (V1) ist aufgebaut. ESPHome-Konfiguration und Safety-Circuit-Firmware sind erstellt und simuliert, der Test auf der Hardware steht noch aus. Hier ein **EspFieldController** mit gebrückter *Safety Circuit* und [WaterAnalyticRiser](WaterAnalyticRiser) *(WAR)*.
+Die erste PCB-Revision (V1) ist aufgebaut. ESPHome-Konfiguration und Safety-Circuit-Firmware sind erstellt und simuliert. Auf der Hardware getestet sind bisher (Versorgung über USB, ohne ATtiny): WLAN, Taster, Analogeingang und die Ansteuerung beider Relais. Offen sind digitale Eingänge, 1-Wire, Netzteil, WAR und Safety Circuit. Hier ein **EspFieldController** mit gebrückter *Safety Circuit* und [WaterAnalyticRiser](WaterAnalyticRiser) *(WAR)*.
 
 ![Aufgebauter EspFieldController mit Water Analytic Riser](WaterAnalyticRiser/docu/IMG_4409.jpg)
 
-> :warning: Auf den Fotos ist ein Netzteil TMF 101**24** (24 V) zu sehen. Vorgesehen ist der **TMF 10105 (5 V)**. Mit 24 V werden Controller und Riser beschädigt.
+> :warning: Auf den Fotos ist ein Netzteil TMF 101**24** (24 V) zu sehen. Inzwischen ist der vorgesehene **TMF 10105 (5 V)** bestückt. Mit 24 V werden Controller und Riser beschädigt.
 
 ## Basisfunktionen
 
@@ -30,6 +30,7 @@ Die erste PCB-Revision (V1) ist aufgebaut. ESPHome-Konfiguration und Safety-Circ
 * 5 VDC (VIN), Traco TMF 10105
 * Arduino empfiehlt für VIN 6–21 V. Der Spannungsregler auf dem Nano (MP2322) ist für 3–22 V ausgelegt, 5 V reichen ihm also aus
 * Auf dem 5-V-Netz ist kein Kondensator vorgesehen. Bricht die Spannung beim Senden über WLAN ein (Neustarts mit „Brownout“ im Log), einen **Elko 220–470 µF, mindestens 10 V** zwischen VIN und GND nahe am Nano nachrüsten (Polung beachten)
+* Zum Testen ohne 230 V reicht USB am Nano: Am 5-V-Netz liegen dann ca. 4,8 V an (gemessen an X431, ohne Riser)
 #### Auf Arduino Nano ESP32
 * Schutzdiode zwischen USB und VIN
 * 3,3 VDC über Schaltregler (MP2322)
@@ -100,6 +101,8 @@ Teiler 10K/10K (R431/R432), messbar sind ca. 0–6 V.
 | 3 | B0 (GPIO46) | 4 | RX0 (GPIO44) |
 | 5 | B1 (GPIO0) | 6 | RST |
 | 7 | GND | 8 | GND |
+
+> :warning: Vor dem Brücken die Lage von Pin 1 bestimmen, sie ist leicht zu verwechseln. Vom falschen Ende gezählt verbindet die Brücke +5 V mit B0 (GPIO46, nur 3,3 V zulässig). Bei abgezogenem USB auf Durchgang messen: Pin 5 gegen `B1` und Pin 7 gegen `GND` am Nano.
 
 ### 1-Wire
 * 3 Stecker auf einem Bus (2,54 mm Stiftleiste)
@@ -178,3 +181,7 @@ Zur modularen Erweiterung können an den _EspFieldController_ bis zu zwei _Riser
   - Stromüberwachung
   - Sicherheitsrelais
 * Rückmeldung Safety Circuit an ESP
+
+## TODOs
+* 230 V Verdrahtung in Box nicht in Übereinstimmung mit SK2 (nur Basisisolation zwischen 230 V und SELV)
+* Einbaustecker nutzen welche direkt auf die PCB montiert sind?
